@@ -51,7 +51,13 @@ This backup mechanism excludes [TEP-3 §3.3 rotation accounts](./0003-wallets.md
 
 ### 1.2. Reserve key generation
 
-Derive each seed independently from the same `root`. For native TON, `suffix` is the empty string. For BIP-39, `suffix` is one ASCII space (`0x20`) followed by `m/44'/607'/{i}'`, where `{i}` is the TON account index in decimal without leading zeros, starting at `0`.
+Derive each seed independently from the same `root`, using the same `suffix` for both schemes.
+
+For native TON, `suffix` is the empty string.
+
+For BIP-39, wallets SHOULD use an account-specific `suffix` consisting of one ASCII space (`0x20`) followed by `m/44'/607'/{i}'`, where `{i}` is the TON account index in decimal without leading zeros, starting at `0`.
+
+Wallets MAY instead use an empty `suffix` if account separation is not required. In this case, accounts sharing the same mnemonic root derive identical reserve keys, making their publications linkable.
 
 ```text
 ml_seed  = PBKDF2-HMAC-SHA512(root, UTF8("TON ML-DSA-44 seed" + suffix), 100000, 32)
@@ -126,6 +132,8 @@ body_hash         = 14580f60e8ac59aa781df507237f422cdef57c9c3d083eaa0b1bfa31d65f
 
 ### 5.2. BIP-39
 
+This example uses the recommended account-specific suffix for index `0`.
+
 ```text
 mnemonic          = abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
 root              = 5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc19a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4
@@ -149,7 +157,7 @@ An on-chain record shows which hashes an account emitted. It does not prove poss
 
 # Rationale and alternatives
 
-- **Existing mnemonic.** Deriving from the root lets the owner reproduce both keys from the existing backup across wallet versions. For BIP-39, the path in each salt separates reserve keys by account.
+- **Existing mnemonic.** Deriving from the root lets the owner reproduce both keys from the existing backup across wallet versions. For BIP-39, the recommended suffix separates reserve keys by account.
 - **Separate salts.** Reusing the same PBKDF2 salt with the same root and iteration count would make the 32-byte seed a prefix of the 72-byte seed. The two salts also differ from `TON default seed`.
 - **Two commitments.** ML-DSA is lattice-based; SLH-DSA is hash-based. Publishing both leaves a future protocol free to choose. SHA-512 commits to each standard key encoding without putting a 1,312-byte ML-DSA public key or either signature on chain.
 - **Self-message.** Existing wallets can already authorize a transfer with a body. A registry would introduce a contract address and rules for updating its state. The self-message instead records exactly what the account emitted and when, using ordinary transaction history.
